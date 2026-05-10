@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Details</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .best-option {
+      background-color: #f0fdf4 !important;
+      border: 2px solid #22c55e !important;
+    }
+    .best-badge {
+      color: #166534;
+      background: #dcfce7;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.8em;
+      margin-left: 5px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-search">
+    <div class="search-box">
+      <input type="text" id="searchAgain" placeholder="Search again" />
+      <button onclick="searchAgain()">🔍</button>
+    </div>
+  </div>
+
+  <div class="product-container">
+    <div class="product-card">
+      <img src="https://via.placeholder.com/150" alt="product" />
+      <h4 id="productTitle">Product Name</h4>
+    </div>
+    <div class="product-details"></div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const name = params.get("name");
+
+    if (name) {
+      document.getElementById("productTitle").innerText = name;
+      loadProduct(name);
+    }
+
+    function showLoader() {
+      const container = document.querySelector(".product-details");
+      container.innerHTML = `
+        <div class="loader-wrap">
+          <div class="loader">🚀</div>
+          <p>Launching price comparison...</p>
+        </div>
+      `;
+    }
+
+    function loadProduct(productName) {
+      const apiUrl = `http://localhost:3001/search?name=${encodeURIComponent(productName)}`;
+      showLoader();
+      
+      fetch(apiUrl)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.error) {
+            throw new Error(data.error);
+          }
+
+          document.querySelector(".product-card img").src = data.image || "https://via.placeholder.com/150";
+          document.getElementById("productTitle").innerText = data.product;
+
+          const container = document.querySelector(".product-details");
+          container.innerHTML = `
+            <div class="table-header">
+              <span>Platform</span>
+              <span>Price</span>
+              <span>Ratings</span>
+              <span>Delivery</span>
+              <span>Action</span>
+            </div>
+            <div class="table-row ${data.bestPlatform === 'amazon' ? 'best-option' : ''}">
+              <span>Amazon 🏆${data.bestPlatform === 'amazon' ? ' <span class="best-badge">BEST PRICE</span>' : ''}</span>
+              <span>${data.amazon.price}</span>
+              <span>${data.amazon.rating}${data.amazon.reviews && data.amazon.reviews !== 'Not Available' ? ` (${data.amazon.reviews})` : ''}</span>
+              <span>${data.amazon.delivery}</span>
+              <button onclick="window.open('${data.amazon.link}','_blank')">View</button>
+            </div>
+            <div class="table-row ${data.bestPlatform === 'flipkart' ? 'best-option' : ''}">
+              <span>Flipkart${data.bestPlatform === 'flipkart' ? ' <span class="best-badge">BEST PRICE</span>' : ''}</span>
+              <span>${data.flipkart.price}</span>
+              <span>${data.flipkart.rating}${data.flipkart.reviews && data.flipkart.reviews !== 'Not Available' ? ` (${data.flipkart.reviews})` : ''}</span>
+              <span>${data.flipkart.delivery}</span>
+              <button onclick="window.open('${data.flipkart.link}','_blank')">View</button>
+            </div>
+            <div class="table-row ${data.bestPlatform === 'croma' ? 'best-option' : ''}">
+              <span>Croma${data.bestPlatform === 'croma' ? ' <span class="best-badge">BEST PRICE</span>' : ''}</span>
+              <span>${data.croma.price}</span>
+              <span>${data.croma.rating}${data.croma.reviews && data.croma.reviews !== 'Not Available' ? ` (${data.croma.reviews})` : ''}</span>
+              <span>${data.croma.delivery}</span>
+              <button onclick="window.open('${data.croma.link}','_blank')">View</button>
+            </div>
+            <div class="table-row ${data.bestPlatform === 'ebay' ? 'best-option' : ''}">
+              <span>eBay${data.bestPlatform === 'ebay' ? ' <span class="best-badge">BEST PRICE</span>' : ''}</span>
+              <span>${data.ebay.price}</span>
+              <span>${data.ebay.rating}${data.ebay.reviews && data.ebay.reviews !== 'Not Available' ? ` (${data.ebay.reviews})` : ''}</span>
+              <span>${data.ebay.delivery}</span>
+              <button onclick="window.open('${data.ebay.link}','_blank')">View</button>
+            </div>
+            
+            <div class="chart-container" style="margin-top: 40px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+              <h3 style="text-align: center; margin-bottom: 20px;">Price Comparison</h3>
+              <canvas id="priceChart"></canvas>
+            </div>
+          `;
+
+          // Parse string prices into numbers for the chart
+          function extractPriceForChart(str) {
+            if (!str || str === "Not Available" || str === "Out of Stock") return 0;
+            const match = String(str).match(/₹([\d,]+)/);
+            if (match) return parseInt(match[1].replace(/,/g, ''), 10);
+            const nums = String(str).replace(/[^\d]/g, '');
+            if (nums) return parseInt(nums, 10);
+            return 0;
+          }
+
+          const pricesArray = [
+            extractPriceForChart(data.amazon.price),
+            extractPriceForChart(data.flipkart.price),
+            extractPriceForChart(data.croma.price),
+            extractPriceForChart(data.ebay.price)
+          ];
+
+          // Render the Chart window
+          const ctx = document.getElementById('priceChart').getContext('2d');
+          new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: ['Amazon', 'Flipkart', 'Croma', 'eBay'],
+              datasets: [{
+                label: 'Price (₹)',
+                data: pricesArray,
+                backgroundColor: [
+                  'rgba(255, 153, 0, 0.6)',   // Amazon orange
+                  'rgba(40, 116, 240, 0.6)',  // Flipkart blue
+                  'rgba(0, 169, 165, 0.6)',   // Croma teal
+                  'rgba(229, 50, 56, 0.6)'    // eBay red
+                ],
+                borderColor: [
+                  'rgba(255, 153, 0, 1)',
+                  'rgba(40, 116, 240, 1)',
+                  'rgba(0, 169, 165, 1)',
+                  'rgba(229, 50, 56, 1)'
+                ],
+                borderWidth: 1
+              }]
+            },
+            options: {
+              responsive: true,
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  title: { display: true, text: 'Price (INR)' }
+                },
+                x: {
+                  title: { display: true, text: 'Website Platform' }
+                }
+              }
+            }
+          });
+
+        })
+        .catch((error) => {
+          console.error("Error fetching product:", error);
+          const container = document.querySelector(".product-details");
+          container.innerHTML = `<p style="color: red; font-size: 16px;">⚠️ Failed to load product data. Make sure the backend server is running at http://localhost:3002</p>`;
+        });
+    }
+
+    function searchAgain() {
+      const value = document.getElementById("searchAgain").value.trim();
+      if (value.length > 0) {
+        window.location.href = "product.html?name=" + encodeURIComponent(value);
+      }
+    }
+  </script>
+</body>
+</html>

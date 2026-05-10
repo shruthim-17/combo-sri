@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Shopping</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="header">
+    SMART SHOPPING
+    <p class="tagline">Compare prices instantly across top platforms</p>
+  </header>
+
+  <div class="search-section">
+    <h1 class="hero-title">Find the Best Deals Online</h1>
+    <p class="hero-subtitle">Search once and compare prices across websites</p>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search for products..." />
+      <button onclick="searchProduct()">🔍</button>
+    </div>
+  </div>
+
+  <div class="steps-section">
+    <h2>How It Works</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="icon">🔍</div>
+        <h3>Search</h3>
+        <p>Enter any product name</p>
+      </div>
+      <div class="step">
+        <div class="icon">⚡</div>
+        <h3>Compare</h3>
+        <p>Fetch data from multiple platforms</p>
+      </div>
+      <div class="step">
+        <div class="icon">💰</div>
+        <h3>Save Money</h3>
+        <p>Pick the best deal available</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function searchProduct() {
+      const product = document.getElementById("searchInput").value.trim();
+      if (product.length > 0) {
+        window.location.href = "product.html?name=" + encodeURIComponent(product);
+      } else {
+        alert("Enter product name");
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("keypress", function (e) {
+      if (e.key === "Enter") {
+        searchProduct();
+      }
+    });
+  </script>
+</body>
+</html>
